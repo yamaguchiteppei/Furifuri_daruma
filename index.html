@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ふりふりダルマ</title>
+<meta name="claude:search" content="スマホをコントローラーにして、PCのカメラの画像認識で遊ぶお正月の体感パーティーゲーム。1〜4人で羽根つき、もちつき、たこあげの3種目を競う。富士山と初日の出の3D会場で、赤青緑黄のだるまが動く。Wiiのようなモーション操作のスポーツゲーム。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@700;900&display=swap">
+<style>
+:root{color-scheme:light;--ink:#2a1a14;--paper:#fffaf0;--shu:#d8321f;--gold:#f2b51d;--c0:#e61e1e;--c1:#145af0;--c2:#12a63d;--c3:#f5b800}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#f7c795;color:var(--ink);font:700 clamp(15px,1.25vw,20px)/1.55 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif}
+h1,h2,.big{font-family:"Dela Gothic One","Hiragino Kaku Gothic StdN",sans-serif;font-weight:400;line-height:1.08;margin:0}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block}
+.scr{position:fixed;inset:0;display:none;padding:clamp(16px,3vh,40px) clamp(16px,4vw,64px);overflow:auto}
+.scr.on{display:grid}
+.pick{position:relative;overflow:hidden;border:0;border-radius:22px;background:var(--paper);padding:.7em 1.3em;min-height:52px;box-shadow:0 5px 0 rgba(70,25,10,.32);isolation:isolate}
+.pick::before{content:"";position:absolute;inset:0;background:var(--fill,#ffd766);transform:scaleX(var(--p,0));transform-origin:left;z-index:-1}
+.pick.main{background:var(--shu);color:#fff;font-size:1.25em}.pick.main::before{background:#8f1a0e}
+.pick:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(70,25,10,.32)}
+.pick:disabled{opacity:.5;cursor:default}
+.plain{background:none;border:0;text-decoration:underline;text-underline-offset:4px;min-height:44px;padding:0 8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="ゲーム画面"></canvas>
+
+<style>
+#title{align-content:space-between;justify-items:start}
+#title h1{font-size:clamp(44px,8.2vw,128px);color:#fff;text-shadow:0 .05em 0 #a51f10,0 .09em .2em rgba(80,20,10,.35)}
+#title .sub{font-size:clamp(17px,1.9vw,28px);color:#fff;text-shadow:0 1px 0 #1d4f86,0 2px 10px #1d4f86;margin-top:.5em}
+#title .go{display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:rgba(255,250,240,.93);border-radius:28px;padding:16px 20px}
+#title .go p{max-width:34em}
+#err{color:#a51f10}#err:empty{display:none}
+</style>
+<section id="title" class="scr on">
+  <div><h1>ふりふりダルマ</h1><p class="sub">スマホを振って遊ぶ、1〜4人のお正月スポーツ</p></div>
+  <div class="go">
+    <button class="pick main" id="bCam">カメラをつけて始める</button>
+    <button class="pick" id="bMouse">マウスでためす</button>
+    <p>PCのカメラがスマホの画面を見つけて動きを読み取ります。映像はこのPCの中だけで処理し、どこにも送りません。</p>
+    <p id="err" role="alert"></p>
+  </div>
+</section>
+
+<style>
+#lobby{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(14px,2vw,32px);align-content:center;align-items:stretch;background:rgba(255,236,206,.82)}
+#lobby h2{font-size:clamp(26px,3.2vw,48px);grid-column:1/-1}
+#lobbyCam{border-radius:26px;overflow:hidden;background:#241612;aspect-ratio:16/9;width:100%}
+#slots{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.slot{background:var(--paper);border-radius:22px;padding:12px;display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;border:0;text-align:left;border-bottom:8px solid var(--c)}
+.slot svg{width:clamp(84px,9vw,150px);height:auto;display:block;background:#fff}
+.slot b{font:400 clamp(24px,2.4vw,38px)/1.1 "Dela Gothic One",sans-serif;display:block}
+.slot.in{background:var(--c);color:#fff}.slot.in.p3{color:#3d2c00}.slot.in svg{display:none}.slot.in{grid-template-columns:1fr;text-align:center}
+.slot span{font-size:clamp(13px,1vw,17px);line-height:1.4;display:block}
+#lobby .foot{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+#tips{flex:1 1 20em}
+@media(max-width:760px){#lobby{grid-template-columns:minmax(0,1fr);align-content:start}.slot{grid-template-columns:1fr;justify-items:center;text-align:center}}
+</style>
+<section id="lobby" class="scr">
+  <h2>スマホでQRを読んで、画面をカメラに向けてね</h2>
+  <div id="lobbyCam"></div>
+  <div id="slots"></div>
+  <div class="foot">
+    <button class="pick main" id="bReady" disabled>スマホを待っています</button>
+    <p id="tips">スマホの明るさは最大に。カメラから1〜2.5mに立って、全員のスマホが映るように並びます。</p>
+    <button class="plain" id="bPhoto">QRが使えないとき</button>
+  </div>
+</section>
+
+<style>
+#menu{align-content:space-between;gap:16px}#menu .low{display:grid;gap:16px}
+#menu h2{font-size:clamp(28px,3.6vw,54px);color:#fff;text-shadow:0 3px 0 #a51f10}
+#cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.6vw,26px)}
+#cards .pick{padding:0;border-radius:28px;text-align:left;display:grid;align-content:start}
+#cards svg{width:100%;display:block;aspect-ratio:16/8}
+#cards div{padding:14px 20px 20px}
+#cards b{font:400 clamp(21px,2.5vw,40px)/1.15 "Dela Gothic One",sans-serif;display:block;margin-bottom:.2em}
+#menu .row{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+#hint{background:rgba(255,250,240,.93);border-radius:18px;padding:8px 16px}
+@media(max-width:640px){#cards{grid-template-columns:minmax(0,1fr)}#cards svg{display:none}#menu{align-content:start}}
+</style>
+<section id="menu" class="scr">
+  <h2>どれで遊ぶ？</h2>
+  <div class="low"><div id="cards">
+    <button class="pick" data-g="hane"><svg viewBox="0 0 320 160" aria-hidden="true"><path fill="#f6a26b" d="M0 0h320v160H0z"/><path fill="#ffd9a0" d="M0 118q160-40 320 0v42H0z"/><g transform="rotate(-24 118 96)"><path fill="#c98a3d" d="M84 24h68l-9 84h-50z"/><path fill="#d8321f" d="M90 32h56l-5 46H95z"/><circle cx="118" cy="55" r="15" fill="#fff"/><path fill="#8d5a22" d="M109 108h18v42h-18z"/></g><g transform="translate(232 52) rotate(28)"><circle cy="16" r="12" fill="#2a1a14"/><path fill="#fff" d="M-3 6l-20-34q14-4 20 10z"/><path fill="#12a63d" d="M0 6l-9-40q9-6 18 0z"/><path fill="#d8321f" d="M3 6l20-34q-14-4-20 10z"/></g></svg><div><b>羽根つき</b>羽根が来たらスマホをひと振り。3回ミスでアウト</div></button>
+    <button class="pick" data-g="mochi"><svg viewBox="0 0 320 160" aria-hidden="true"><path fill="#7fb7a5" d="M0 0h320v160H0z"/><path fill="#5d9886" d="M0 128h320v32H0z"/><path fill="#a86a33" d="M92 84h136l-18 40 10 24H100l10-24z"/><ellipse cx="160" cy="84" rx="68" ry="17" fill="#6f431d"/><path fill="#fff" d="M106 80q10-42 54-42t54 42q-54 18-108 0z"/><g transform="rotate(28 226 40)"><rect x="196" y="14" width="78" height="34" rx="9" fill="#d9a766"/><rect x="228" y="44" width="13" height="92" rx="6" fill="#b57b3f"/></g></svg><div><b>もちつき</b>手が引っこんだら、振りおろしてぺったん</div></button>
+    <button class="pick" data-g="kite"><svg viewBox="0 0 320 160" aria-hidden="true"><path fill="#4fa8dc" d="M0 0h320v160H0z"/><path fill="#fff" d="M0 160q16-40 54-26 14-34 52-16 34-12 40 42z" opacity=".9"/><g transform="rotate(12 200 70)"><path fill="#fff" d="M160 18h84v92h-84z"/><path fill="#d8321f" d="M160 18h84v30h-84z"/><path fill="#145af0" d="M160 84h84v26h-84z"/><path fill="none" stroke="#2a1a14" stroke-width="7" stroke-linecap="round" d="M176 66q9-9 18 0M210 66q9-9 18 0"/><path fill="none" stroke="#fff" stroke-width="6" d="M178 110q-14 22 0 44M226 110q-14 22 0 44"/></g><ellipse cx="86" cy="52" rx="16" ry="23" fill="#f2b51d"/><ellipse cx="86" cy="52" rx="9" ry="15" fill="#ffd766"/><ellipse cx="124" cy="82" rx="12" ry="18" fill="#f2b51d"/></svg><div><b>たこあげ</b>スマホを動かして小判を集める。雷雲はよけて</div></button>
+  </div>
+  <div class="row"><button class="pick main" id="bAll">3種目つづけて勝負</button><button class="pick" id="bLobby">参加する人をかえる</button><p id="hint">スマホを向けて止めるか、画面をタップすると選べます</p></div></div>
+</section>
+
+<style>
+#intro{place-content:center;justify-items:center;text-align:center;gap:14px}
+#intro .card{background:var(--paper);border-radius:36px;padding:clamp(20px,4vh,44px) clamp(22px,5vw,72px);display:grid;gap:12px;justify-items:center}
+#intro h2{font-size:clamp(36px,6vw,92px);color:var(--shu)}
+#intro p{font-size:clamp(17px,1.9vw,28px);max-width:26em}
+#count{position:fixed;inset:0;display:grid;place-content:center;font-size:min(34vh,30vw);color:#fff;text-shadow:0 .04em 0 #a51f10,0 .08em .2em rgba(80,20,10,.4);pointer-events:none}
+#count:empty{display:none}
+#hud{position:fixed;inset:0;pointer-events:none;display:none}#hud.on{display:block}
+#plates{position:absolute;left:16px;right:16px;top:12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:10px;align-items:start}
+.plate{background:var(--paper);border-radius:18px;border-top:8px solid var(--c);padding:4px 14px 8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.plate b{font:400 clamp(20px,2.3vw,38px)/1.1 "Dela Gothic One",sans-serif}
+.plate i{flex-basis:100%;font-style:normal;font-size:13px;color:#a51f10;display:none}
+.plate.lost i{display:block}.plate.out{opacity:.5}
+.dot{display:inline-block;width:.6em;height:.6em;border-radius:50%;background:var(--ink);margin-left:.14em}.dot.x{background:none;box-shadow:inset 0 0 0 3px #cbb9a4}
+#quit{pointer-events:auto;border:0;border-radius:16px;background:rgba(42,26,20,.75);color:#fff;min-height:44px;padding:0 16px}
+#left{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--paper);border-radius:18px;padding:4px 22px;font-size:clamp(18px,2vw,30px)}
+#left:empty{display:none}
+#pip{position:absolute;right:16px;bottom:16px;width:clamp(130px,15vw,250px);border-radius:16px;overflow:hidden;aspect-ratio:16/9;background:#241612;display:none}#pip.on{display:block}
+#view{width:100%;height:100%;display:block;object-fit:contain}
+.pop{position:fixed;transform:translate(-50%,-50%);font:400 clamp(22px,3vw,50px)/1 "Dela Gothic One",sans-serif;color:#fff;-webkit-text-stroke:.22em var(--k,#2a1a14);paint-order:stroke fill;pointer-events:none;animation:pop .9s forwards;white-space:nowrap}
+@keyframes pop{0%{transform:translate(-50%,-20%) scale(.4)}18%{transform:translate(-50%,-60%) scale(1.15)}30%{transform:translate(-50%,-60%) scale(1)}75%{opacity:1}100%{transform:translate(-50%,-130%);opacity:0}}
+.cur{position:fixed;left:0;top:0;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:var(--c);border:5px solid #fff;color:#fff;font:400 18px/48px "Dela Gothic One",sans-serif;text-align:center;pointer-events:none;box-shadow:0 4px 10px rgba(60,20,10,.4);display:none;z-index:9}
+.cur.p3{color:#3d2c00}
+</style>
+<section id="intro" class="scr"><div class="card"><h2 id="iName"></h2><p id="iHow"></p><p id="iBtn"></p></div></section>
+<div id="hud"><div id="plates"></div><div id="left"></div><div id="pip"></div></div>
+<div id="count" class="big" aria-live="polite"></div>
+
+<style>
+#result{align-content:end;justify-items:center;gap:14px}
+#rTitle{font-size:clamp(34px,5.4vw,84px);color:#fff;text-shadow:0 .05em 0 #a51f10,0 .09em .2em rgba(80,20,10,.4);position:absolute;top:4vh;left:0;right:0;text-align:center;padding:0 16px}
+#ranks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:min(1100px,100%)}
+#ranks div{background:var(--paper);border-radius:20px;border-bottom:8px solid var(--c);padding:10px 14px;text-align:center}
+#ranks b{font:400 clamp(20px,2.4vw,38px)/1.2 "Dela Gothic One",sans-serif;display:block}
+#result .row{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+#photo{background:#241612;z-index:8;place-content:center;justify-items:center;gap:16px;color:#fff;text-align:center}
+#photo .cards{display:flex;gap:4vw;justify-content:center}
+#photo .ph{background:var(--c);width:min(19vw,34vh);aspect-ratio:9/19;border-radius:14px;display:grid;align-content:center}
+#photo svg{width:100%;display:block}
+</style>
+<section id="result" class="scr"><h2 id="rTitle"></h2><div id="ranks"></div><div class="row"><button class="pick main" id="bNext">もう一回</button><button class="pick" id="bMenu">ゲームをえらぶ</button></div></section>
+<section id="photo" class="scr"><h2>自分の色のカードをスマホで写真にとろう</h2><p>とった写真を全画面で表示すれば、そのままコントローラーになります（ボタンは使えません）。</p><div class="cards" id="phCards"></div><button class="pick" id="bPhotoX">とじる</button></section>
+<div id="curs"></div>
+<video id="video" playsinline muted style="position:fixed;width:2px;height:2px;opacity:0;pointer-events:none"></video>
+
+<script src="three.min.js"></script>
+<script src="qrcode.js"></script>
+<script src="vision.js"></script>
+<script src="input.js"></script>
+<script src="world.js"></script>
+<script src="games.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

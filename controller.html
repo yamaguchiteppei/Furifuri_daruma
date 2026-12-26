@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ふりふりダルマ コントローラー</title>
+<meta name="claude:search" content="「ふりふりダルマ お正月スポーツ」のスマホ用コントローラー。1P〜4Pを選ぶと、画面いっぱいに色つきのマーカーが光り、PCのカメラがそれを見つけて動きを読み取る。画面のタップがボタンになる。白黒の四角い模様と赤・青・緑・黄の画面。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@700&display=swap">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#fff6e4;color:#2a1a14;font:700 16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#pick{height:100%;display:grid;grid-template-rows:auto 1fr auto;gap:14px;padding:calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom))}
+h1{font:400 28px/1.15 "Dela Gothic One",sans-serif;margin:0}
+p{margin:4px 0 0}
+#btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;min-height:0}
+#btns button{border:0;border-radius:26px;color:#fff;font:400 44px/1 "Dela Gothic One",sans-serif;background:var(--c);min-height:80px}
+#btns button:active{transform:scale(.97)}
+:focus-visible{outline:4px solid #2a1a14;outline-offset:2px}
+/* スマホを傾けて画面が自動回転しても、マーカーの向きは本体に対して変えない(--w,--h,--rはスクリプトが入れる) */
+#pad{position:fixed;left:50%;top:50%;width:var(--w,100vw);height:var(--h,100vh);transform:translate(-50%,-50%) rotate(var(--r,0deg));display:none;background:var(--c);touch-action:none}
+#pad svg{position:absolute;left:50%;top:50%;width:var(--m,56vh);height:var(--m,56vh);transform:translate(-50%,-50%);display:block}
+#who,#tap{position:absolute;color:#fff;pointer-events:none}
+#who{left:16px;top:calc(8px + env(safe-area-inset-top));font:400 24px/1.4 "Dela Gothic One",sans-serif}
+#tap{left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));text-align:center;font-size:14px}
+#pc{display:none}#pc.on{display:block}#pc a{color:inherit}
+#back{position:absolute;right:10px;top:calc(6px + env(safe-area-inset-top));min-height:44px;padding:0 14px;border:0;border-radius:22px;background:rgba(0,0,0,.28);color:#fff;font:inherit;font-size:14px}
+.dark #who,.dark #tap{color:#4a3800}
+</style>
+</head>
+<body>
+<main id="pick">
+  <header><h1>何番で遊ぶ？</h1><p>ほかの人とちがう番号を選んでね。</p></header>
+  <div id="btns"></div>
+  <p id="pc">これはスマホで開く画面です。ゲームは<a id="game" href="./">こちら</a>をPCで開きます。</p>
+  <p>画面の明るさは最大に。選んだあとは、光っている画面をPCのカメラに向けて持ちます。</p>
+</main>
+<div id="pad">
+  <svg id="mark" viewBox="0 0 7.2 7.2" shape-rendering="crispEdges" role="img" aria-label="カメラ用マーカー"></svg>
+  <div id="who"></div><button id="back">番号をかえる</button>
+  <div id="tap">画面をタップするとボタンになるよ</div>
+</div>
+<script>
+{
+  // vision.js の CODES と同じ並び。0〜3が通常、4〜7がボタンを押したとき
+  const CODES = [16156, 7309, 17389, 54629, 10697, 16510, 57524, 25411];
+  const COLORS = ['#e61e1e', '#145af0', '#14be46', '#ffcd00'];
+  const $ = id => document.getElementById(id);
+  let me = -1, down = 0, upTimer = 0, lock = null;
+
+  const draw = pressed => {
+    const c = CODES[me + (pressed ? 4 : 0)];
+    let s = '<path fill="#fff" d="M0 0h7.2v7.2H0z"/>', d = '';
+    for (let r = 0; r < 6; r++) for (let k = 0; k < 6; k++)
+      if (r % 5 === 0 || k % 5 === 0 || c >> (15 - ((r - 1) * 4 + k - 1)) & 1) d += `M${(k + .6).toFixed(1)} ${(r + .6).toFixed(1)}h1.01v1.01h-1.01z`;
+    $('mark').innerHTML = s + `<path d="${d}"/>`;
+  };
+  const awake = async () => {
+    if (lock && !lock.released) return;
+    try { lock = await navigator.wakeLock.request('screen'); } catch (e) { lock = null; /* 対応していない機種では何もしない */ }
+  };
+  const full = on => { try { const p = on ? document.documentElement.requestFullscreen({ navigationUI: 'hide' }) : document.fullscreenElement && document.exitFullscreen(); if (p && p.then) p.then(() => on && screen.orientation.lock('portrait')).catch(() => {}); } catch (e) { /* iPhoneなど、全画面にできない機種 */ } };
+
+  // 画面の回転を打ち消し、マーカーの上下には必ず色の帯を残す(速く振ったときはこの色を追いかけるため)
+  function fit() {
+    const a = matchMedia('(pointer:coarse)').matches ? (screen.orientation ? screen.orientation.angle : +window.orientation || 0) : 0;
+    const side = Math.abs(a) % 180 === 90, w = side ? innerHeight : innerWidth, h = side ? innerWidth : innerHeight, s = $('pad').style;
+    s.setProperty('--w', w + 'px'); s.setProperty('--h', h + 'px'); s.setProperty('--r', -a + 'deg'); s.setProperty('--m', Math.min(w, h * .56) + 'px');
+  }
+  addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 120)); screen.orientation?.addEventListener?.('change', fit); fit();
+
+  function choose(n, tapped) {
+    me = n;
+    $('pad').style.setProperty('--c', COLORS[n]);
+    $('pad').className = n === 3 ? 'dark' : '';
+    $('who').textContent = (n + 1) + 'P';
+    $('pad').style.display = 'block';
+    draw(false); awake(); if (tapped) full(true);
+  }
+
+  $('btns').innerHTML = COLORS.map((c, i) => `<button id="p${i + 1}" style="--c:${c}${i === 3 ? ';color:#4a3800' : ''}">${i + 1}P</button>`).join('');
+  COLORS.forEach((_, i) => $('p' + (i + 1)).addEventListener('click', () => { try { history.replaceState(null, '', '#p' + (i + 1)); } catch (e) { /* 埋め込み表示では不要 */ } choose(i, true); }));
+  $('back').addEventListener('click', () => { me = -1; $('pad').style.display = 'none'; clearTimeout(upTimer); down = 0; lock?.release?.().catch(() => {}); lock = null; full(false); });
+
+  // 押した模様はカメラが読めるよう、短いタップでも0.2秒は出しつづける
+  $('pad').addEventListener('pointerdown', e => {
+    if (e.target.id === 'back') return;
+    clearTimeout(upTimer); down = performance.now(); draw(true); navigator.vibrate?.(15); awake();
+  });
+  const release = () => { if (me < 0 || !down) return; upTimer = setTimeout(() => { if (me >= 0) draw(false); }, Math.max(0, 200 - (performance.now() - down))); down = 0; };
+  addEventListener('pointerup', release); addEventListener('pointercancel', release);
+  addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && me >= 0) awake(); });
+
+  if (!matchMedia('(pointer:coarse)').matches) $('pc').className = 'on';
+  const g = document.querySelector('meta[name=game-url]'); if (g) $('game').href = g.content;
+  const byHash = () => { const m = /^#p([1-4])$/.exec(location.hash); if (m) choose(m[1] - 1, false); };
+  addEventListener('hashchange', byHash); byHash();
+}
+</script>
+</body>
+</html>
