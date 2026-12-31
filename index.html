@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>ふりふりダルマ</title>
+<title data-en="Furifuri Daruma">ふりふりダルマ</title>
 <meta name="claude:search" content="スマホをコントローラーにして、PCのカメラの画像認識で遊ぶお正月の体感パーティーゲーム。1〜4人で羽根つき、もちつき、たこあげの3種目を競う。富士山と初日の出の3D会場で、赤青緑黄のだるまが動く。Wiiのようなモーション操作のスポーツゲーム。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@700;900&display=swap">
@@ -27,7 +27,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 </style>
 </head>
 <body>
-<canvas id="stage" aria-label="ゲーム画面"></canvas>
+<canvas id="stage" aria-label="ゲーム画面" data-en-label="Game screen"></canvas>
 
 <style>
 #title{align-content:space-between;justify-items:start}
@@ -35,14 +35,17 @@ button{font:inherit;color:inherit;cursor:pointer}
 #title .sub{font-size:clamp(17px,1.9vw,28px);color:#fff;text-shadow:0 1px 0 #1d4f86,0 2px 10px #1d4f86;margin-top:.5em}
 #title .go{display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:rgba(255,250,240,.93);border-radius:28px;padding:16px 20px}
 #title .go p{max-width:34em}
+#bLang{position:absolute;right:clamp(16px,4vw,64px);top:clamp(16px,3vh,40px);z-index:1}
+@media(max-width:760px){#title>div:first-of-type{margin-top:64px}}
 #err{color:#a51f10}#err:empty{display:none}
 </style>
 <section id="title" class="scr on">
-  <div><h1>ふりふりダルマ</h1><p class="sub">スマホを振って遊ぶ、1〜4人のお正月スポーツ</p></div>
+  <button class="pick" id="bLang"></button>
+  <div><h1 data-en="Furifuri Daruma">ふりふりダルマ</h1><p class="sub" data-en="Swing your phone! New Year sports for 1-4 players">スマホを振って遊ぶ、1〜4人のお正月スポーツ</p></div>
   <div class="go">
-    <button class="pick main" id="bCam">カメラをつけて始める</button>
-    <button class="pick" id="bMouse">マウスでためす</button>
-    <p>PCのカメラがスマホの画面を見つけて動きを読み取ります。映像はこのPCの中だけで処理し、どこにも送りません。</p>
+    <button class="pick main" id="bCam" data-en="Start with camera">カメラをつけて始める</button>
+    <button class="pick" id="bMouse" data-en="Try with mouse">マウスでためす</button>
+    <p data-en="Your PC&#39;s camera finds your phone&#39;s screen and reads its moves. Video stays on this PC and is never sent anywhere.">PCのカメラがスマホの画面を見つけて動きを読み取ります。映像はこのPCの中だけで処理し、どこにも送りません。</p>
     <p id="err" role="alert"></p>
   </div>
 </section>
@@ -62,13 +65,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media(max-width:760px){#lobby{grid-template-columns:minmax(0,1fr);align-content:start}.slot{grid-template-columns:1fr;justify-items:center;text-align:center}}
 </style>
 <section id="lobby" class="scr">
-  <h2>スマホでQRを読んで、画面をカメラに向けてね</h2>
+  <h2 data-en="Scan a QR code, then point your phone&#39;s screen at the camera">スマホでQRを読んで、画面をカメラに向けてね</h2>
   <div id="lobbyCam"></div>
   <div id="slots"></div>
   <div class="foot">
-    <button class="pick main" id="bReady" disabled>スマホを待っています</button>
-    <p id="tips">スマホの明るさは最大に。カメラから1〜2.5mに立って、全員のスマホが映るように並びます。</p>
-    <button class="plain" id="bPhoto">QRが使えないとき</button>
+    <button class="pick main" id="bReady" disabled data-en="Waiting for phones">スマホを待っています</button>
+    <p id="tips" data-en="Turn phone brightness all the way up. Stand 1-2.5 m (3-8 ft) from the camera, with every phone in view.">スマホの明るさは最大に。カメラから1〜2.5mに立って、全員のスマホが映るように並びます。</p>
+    <button class="plain" id="bPhoto" data-en="Can&#39;t use the QR code?">QRが使えないとき</button>
   </div>
 </section>
 
@@ -85,13 +88,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media(max-width:640px){#cards{grid-template-columns:minmax(0,1fr)}#cards svg{display:none}#menu{align-content:start}}
 </style>
 <section id="menu" class="scr">
-  <h2>どれで遊ぶ？</h2>
+  <h2 data-en="Pick a game">どれで遊ぶ？</h2>
   <div class="low"><div id="cards">
-    <button class="pick" data-g="hane"><svg viewBox="0 0 320 160" aria-hidden="true"><path fill="#f6a26b" d="M0 0h320v160H0z"/><path fill="#ffd9a0" d="M0 118q160-40 320 0v42H0z"/><g transform="rotate(-24 118 96)"><path fill="#c98a3d" d="M84 24h68l-9 84h-50z"/><path fill="#d8321f" d="M90 32h56l-5 46H95z"/><circle cx="118" cy="55" r="15" fill="#fff"/><path fill="#8d5a22" d="M109 108h18v42h-18z"/></g><g transform="translate(232 52) rotate(28)"><circle cy="16" r="12" fill="#2a1a14"/><path fill="#fff" d="M-3 6l-20-34q14-4 20 10z"/><path fill="#12a63d" d="M0 6l-9-40q9-6 18 0z"/><path fill="#d8321f" d="M3 6l20-34q-14-4-20 10z"/></g></svg><div><b>羽根つき</b>羽根が来たらスマホをひと振り。3回ミスでアウト</div></button>
-    <button class="pick" data-g="mochi"><svg viewBox="0 0 320 160" aria-hidden="true"><path fill="#7fb7a5" d="M0 0h320v160H0z"/><path fill="#5d9886" d="M0 128h320v32H0z"/><path fill="#a86a33" d="M92 84h136l-18 40 10 24H100l10-24z"/><ellipse cx="160" cy="84" rx="68" ry="17" fill="#6f431d"/><path fill="#fff" d="M106 80q10-42 54-42t54 42q-54 18-108 0z"/><g transform="rotate(28 226 40)"><rect x="196" y="14" width="78" height="34" rx="9" fill="#d9a766"/><rect x="228" y="44" width="13" height="92" rx="6" fill="#b57b3f"/></g></svg><div><b>もちつき</b>手が引っこんだら、振りおろしてぺったん</div></button>
-    <button class="pick" data-g="kite"><svg viewBox="0 0 320 160" aria-hidden="true"><path fill="#4fa8dc" d="M0 0h320v160H0z"/><path fill="#fff" d="M0 160q16-40 54-26 14-34 52-16 34-12 40 42z" opacity=".9"/><g transform="rotate(12 200 70)"><path fill="#fff" d="M160 18h84v92h-84z"/><path fill="#d8321f" d="M160 18h84v30h-84z"/><path fill="#145af0" d="M160 84h84v26h-84z"/><path fill="none" stroke="#2a1a14" stroke-width="7" stroke-linecap="round" d="M176 66q9-9 18 0M210 66q9-9 18 0"/><path fill="none" stroke="#fff" stroke-width="6" d="M178 110q-14 22 0 44M226 110q-14 22 0 44"/></g><ellipse cx="86" cy="52" rx="16" ry="23" fill="#f2b51d"/><ellipse cx="86" cy="52" rx="9" ry="15" fill="#ffd766"/><ellipse cx="124" cy="82" rx="12" ry="18" fill="#f2b51d"/></svg><div><b>たこあげ</b>スマホを動かして小判を集める。雷雲はよけて</div></button>
+    <button class="pick" data-g="hane"><svg viewBox="0 0 320 160" aria-hidden="true"><path fill="#f6a26b" d="M0 0h320v160H0z"/><path fill="#ffd9a0" d="M0 118q160-40 320 0v42H0z"/><g transform="rotate(-24 118 96)"><path fill="#c98a3d" d="M84 24h68l-9 84h-50z"/><path fill="#d8321f" d="M90 32h56l-5 46H95z"/><circle cx="118" cy="55" r="15" fill="#fff"/><path fill="#8d5a22" d="M109 108h18v42h-18z"/></g><g transform="translate(232 52) rotate(28)"><circle cy="16" r="12" fill="#2a1a14"/><path fill="#fff" d="M-3 6l-20-34q14-4 20 10z"/><path fill="#12a63d" d="M0 6l-9-40q9-6 18 0z"/><path fill="#d8321f" d="M3 6l20-34q-14-4-20 10z"/></g></svg><div data-en="<b>Hanetsuki</b>Swing to hit the shuttlecock. Three misses and you&#39;re out"><b>羽根つき</b>羽根が来たらスマホをひと振り。3回ミスでアウト</div></button>
+    <button class="pick" data-g="mochi"><svg viewBox="0 0 320 160" aria-hidden="true"><path fill="#7fb7a5" d="M0 0h320v160H0z"/><path fill="#5d9886" d="M0 128h320v32H0z"/><path fill="#a86a33" d="M92 84h136l-18 40 10 24H100l10-24z"/><ellipse cx="160" cy="84" rx="68" ry="17" fill="#6f431d"/><path fill="#fff" d="M106 80q10-42 54-42t54 42q-54 18-108 0z"/><g transform="rotate(28 226 40)"><rect x="196" y="14" width="78" height="34" rx="9" fill="#d9a766"/><rect x="228" y="44" width="13" height="92" rx="6" fill="#b57b3f"/></g></svg><div data-en="<b>Mochi Pounding</b>Swing down once the hand is out of the way"><b>もちつき</b>手が引っこんだら、振りおろしてぺったん</div></button>
+    <button class="pick" data-g="kite"><svg viewBox="0 0 320 160" aria-hidden="true"><path fill="#4fa8dc" d="M0 0h320v160H0z"/><path fill="#fff" d="M0 160q16-40 54-26 14-34 52-16 34-12 40 42z" opacity=".9"/><g transform="rotate(12 200 70)"><path fill="#fff" d="M160 18h84v92h-84z"/><path fill="#d8321f" d="M160 18h84v30h-84z"/><path fill="#145af0" d="M160 84h84v26h-84z"/><path fill="none" stroke="#2a1a14" stroke-width="7" stroke-linecap="round" d="M176 66q9-9 18 0M210 66q9-9 18 0"/><path fill="none" stroke="#fff" stroke-width="6" d="M178 110q-14 22 0 44M226 110q-14 22 0 44"/></g><ellipse cx="86" cy="52" rx="16" ry="23" fill="#f2b51d"/><ellipse cx="86" cy="52" rx="9" ry="15" fill="#ffd766"/><ellipse cx="124" cy="82" rx="12" ry="18" fill="#f2b51d"/></svg><div data-en="<b>Kite Flying</b>Move your phone to collect coins. Avoid the storm clouds"><b>たこあげ</b>スマホを動かして小判を集める。雷雲はよけて</div></button>
   </div>
-  <div class="row"><button class="pick main" id="bAll">3種目つづけて勝負</button><button class="pick" id="bLobby">参加する人をかえる</button><p id="hint">スマホを向けて止めるか、画面をタップすると選べます</p></div></div>
+  <div class="row"><button class="pick main" id="bAll" data-en="Play all three">3種目つづけて勝負</button><button class="pick" id="bLobby" data-en="Change players">参加する人をかえる</button><p id="hint" data-en="Point your phone and hold still, or tap its screen, to choose">スマホを向けて止めるか、画面をタップすると選べます</p></div></div>
 </section>
 
 <style>
@@ -133,12 +136,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 #photo .cards{display:flex;gap:4vw;justify-content:center}
 #photo .ph{background:var(--c);width:min(19vw,34vh);aspect-ratio:9/19;border-radius:14px;display:grid;align-content:center}
 #photo svg{width:100%;display:block}
+#bPhotoX{color:var(--ink)}
 </style>
-<section id="result" class="scr"><h2 id="rTitle"></h2><div id="ranks"></div><div class="row"><button class="pick main" id="bNext">もう一回</button><button class="pick" id="bMenu">ゲームをえらぶ</button></div></section>
-<section id="photo" class="scr"><h2>自分の色のカードをスマホで写真にとろう</h2><p>とった写真を全画面で表示すれば、そのままコントローラーになります（ボタンは使えません）。</p><div class="cards" id="phCards"></div><button class="pick" id="bPhotoX">とじる</button></section>
+<section id="result" class="scr"><h2 id="rTitle"></h2><div id="ranks"></div><div class="row"><button class="pick main" id="bNext" data-en="Play again">もう一回</button><button class="pick" id="bMenu" data-en="Choose a game">ゲームをえらぶ</button></div></section>
+<section id="photo" class="scr"><h2 data-en="Take a photo of your color card with your phone">自分の色のカードをスマホで写真にとろう</h2><p data-en="Show the photo full screen and it becomes your controller (the tap button won&#39;t work).">とった写真を全画面で表示すれば、そのままコントローラーになります（ボタンは使えません）。</p><div class="cards" id="phCards"></div><button class="pick" id="bPhotoX" data-en="Close">とじる</button></section>
 <div id="curs"></div>
 <video id="video" playsinline muted style="position:fixed;width:2px;height:2px;opacity:0;pointer-events:none"></video>
 
+<script src="lang.js"></script>
 <script src="three.min.js"></script>
 <script src="qrcode.js"></script>
 <script src="vision.js"></script>

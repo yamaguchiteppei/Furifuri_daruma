@@ -30,12 +30,12 @@ class Hane extends Game {
   sudden() { return this.b0 && now() - this.b0 > 90; } // 長引いたら1ミスで脱落
   serve(t) { const a = this.alive(), h = a.filter(i => this.human[i] && i !== this.lastMiss); this.sh.position.set(0, 7.5, 1.5); this.fly(t, h.length && Math.random() < .7 ? pick(h) : pick(a), Math.max(this.T, 1.5)); }
   fly(t, to, T) { this.state = 'fly'; this.to = to; this.from = this.sh.position.clone(); this.t1 = t; if (this.sudden()) T *= .85; this.arr = t + T; this.FT = T; this.h = 1.6 + T * 1.1; this.cpuHit = Math.random() > .05 + .5 * clamp((1.25 - T) / .6, 0, 1); this.cpuAt = this.arr + rnd(-.12, .12); }
-  swing(i, e) { this.anim[i] = 1; Snd.swish(); if (this.state === 'fly' && i === this.to && this.miss[i] < 3) { const d = e.t - this.arr; if (Math.abs(d) < .36) this.hit(i, d, e.dx, this.pads[i].btn); else if (d < 0 && d > -.75) this.pop('はやい！', this.hp(i), CSSCOL[i]); } }
+  swing(i, e) { this.anim[i] = 1; Snd.swish(); if (this.state === 'fly' && i === this.to && this.miss[i] < 3) { const d = e.t - this.arr; if (Math.abs(d) < .36) this.hit(i, d, e.dx, this.pads[i].btn); else if (d < 0 && d > -.75) this.pop(L('はやい！', 'Too soon!'), this.hp(i), CSSCOL[i]); } }
   hit(i, d, dx, smash) {
     const perf = Math.abs(d) < .14, a = this.alive().filter(j => j !== i); if (!a.length) return;
     const side = a.filter(j => dx > 0 ? this.pos[j].x > this.pos[i].x : this.pos[j].x < this.pos[i].x), to = pick(side.length ? side : a);
     this.sh.position.copy(this.hp(i)); this.T = Math.max(.95, this.T * .955); Snd.clack(this.count = ((this.count || 0) + 1) % 4);
-    if (this.human[i]) this.pop(smash ? 'スマッシュ！' : perf ? 'ばっちり！' : d < 0 ? 'ちょい早' : 'ちょい遅', this.hp(i), CSSCOL[i]);
+    if (this.human[i]) this.pop(smash ? L('スマッシュ！', 'Smash!') : perf ? L('ばっちり！', 'Perfect!') : d < 0 ? L('ちょい早', 'A bit early') : L('ちょい遅', 'A bit late'), this.hp(i), CSSCOL[i]);
     this.world.burst(this.hp(i), perf ? [0xffffff, 0xffd766, COL[i]] : [0xffffff], perf ? 16 : 7, smash ? 7 : 4); if (perf) this.dar[i].feel('joy', .7); if (smash) this.world.shake = .5;
     this.fly(now(), to, Math.max(.72, this.T * (smash ? .74 : perf ? .88 : 1.05)));
   }
@@ -57,15 +57,15 @@ class Hane extends Game {
   fail(t) {
     const i = this.to, d = this.dar[i]; this.state = 'drop'; this.next = t + 1.5; this.miss[i] = this.sudden() ? 3 : this.miss[i] + 1; this.lastMiss = i; this.T = Math.min(1.9, this.T * 1.28); d.setInk(this.miss[i]); d.feel('ouch', 1.4); Snd.bad(); this.world.shake = .35;
     this.world.burst(V(this.pos[i].x, 2, this.pos[i].z + 1), [0x1a1620], 14, 4, .16);
-    if (this.miss[i] >= 3) { this.outN[i] = ++this.outs; this.pop('アウト！', this.hp(i), CSSCOL[i]); } else this.pop('墨ぬり！', this.hp(i), '#1a1620');
+    if (this.miss[i] >= 3) { this.outN[i] = ++this.outs; this.pop(L('アウト！', 'Out!'), this.hp(i), CSSCOL[i]); } else this.pop(L('墨ぬり！', 'Inked!'), this.hp(i), '#1a1620');
   }
   finish() { this.done = true; }
   plate(i) { return [0, 1, 2].map(k => `<span class="dot${k < 3 - this.miss[i] ? '' : ' x'}"></span>`).join(''); }
-  left() { return this.sudden() ? 'サドンデス！1ミスでアウト' : ''; }
+  left() { return this.sudden() ? L('サドンデス！1ミスでアウト', 'Sudden death! One miss and you are out') : ''; }
   ranking() { return this.rankBy(i => this.miss[i] < 3 ? 100 - this.miss[i] : this.outN[i]); }
-  detail(i) { return this.miss[i] < 3 ? 'ミス' + this.miss[i] + '回' : 'アウト'; }
+  detail(i) { return this.miss[i] < 3 ? L('ミス' + this.miss[i] + '回', this.miss[i] + (this.miss[i] === 1 ? ' miss' : ' misses')) : L('アウト', 'Out'); }
 }
-Hane.info = { name: '羽根つき', how: '輪が重なる瞬間に、スマホをひと振り。振った方向へ羽根が飛びます。3回ミスで脱落、最後まで残れば勝ち。', btn: '画面を押しながら振るとスマッシュ' };
+Hane.info = { name: L('羽根つき', 'Hanetsuki'), how: L('輪が重なる瞬間に、スマホをひと振り。振った方向へ羽根が飛びます。3回ミスで脱落、最後まで残れば勝ち。', 'Swing your phone the moment the rings meet. The shuttlecock flies the way you swing. Three misses and you are out. Last one standing wins.'), btn: L('画面を押しながら振るとスマッシュ', 'Hold the screen while you swing to smash') };
 
 // ---- もちつき: 返し手が引っこんだら振りおろす ----
 class Mochi extends Game {
@@ -93,10 +93,10 @@ class Mochi extends Game {
     if (this.hitC[i] === n) return; const s = this.st[i], p = s.s.position.clone().setY(1.7);
     this.slam[i] = 1;
     if (f < .07) return; this.hitC[i] = n; this.sq[i] = 1;
-    if (f < .47) { this.stun[i] = 1.1; this.combo[i] = 0; this.sc[i] = Math.max(0, this.sc[i] - 1); this.dar[i].feel('ouch', 1); this.pop('いたっ！', p, '#1a1620'); if (this.human[i]) Snd.bad(); s.h.userData.hurt = 1; return; }
+    if (f < .47) { this.stun[i] = 1.1; this.combo[i] = 0; this.sc[i] = Math.max(0, this.sc[i] - 1); this.dar[i].feel('ouch', 1); this.pop(L('いたっ！', 'Ouch!'), p, '#1a1620'); if (this.human[i]) Snd.bad(); s.h.userData.hurt = 1; return; }
     const perf = Math.abs(f - .78) * this.P < .15; this.combo[i] = perf ? this.combo[i] + 1 : 0; this.sc[i] += perf ? (this.combo[i] >= 3 ? 3 : 2) : 1;
     if (this.human[i]) { Snd.pound(); this.world.shake = perf ? .22 : .1; } else Snd.taiko(.18);
-    this.pop(perf ? (this.combo[i] >= 3 ? 'ぺったん！+3' : 'ぺったん！') : 'ぺた', p, CSSCOL[i]); if (perf) this.dar[i].feel('joy', .5);
+    this.pop(perf ? (this.combo[i] >= 3 ? L('ぺったん！+3', 'Pound! +3') : L('ぺったん！', 'Pound!')) : L('ぺた', 'Tap'), p, CSSCOL[i]); if (perf) this.dar[i].feel('joy', .5);
     this.world.burst(p, [0xffffff, 0xfff1d6], perf ? 12 : 5, 3.4, .1);
   }
   update(dt, t) {
@@ -118,11 +118,11 @@ class Mochi extends Game {
     });
   }
   plate(i) { return String(this.sc[i]); }
-  left() { return this.n < 0 ? '' : 'あと' + (this.N - this.n) + '回'; }
+  left() { return this.n < 0 ? '' : L('あと' + (this.N - this.n) + '回', (this.N - this.n) + ' to go'); }
   ranking() { return this.rankBy(i => this.sc[i]); }
-  detail(i) { return this.sc[i] + '点'; }
+  detail(i) { return this.sc[i] + L('点', this.sc[i] === 1 ? ' pt' : ' pts'); }
 }
-Mochi.info = { name: 'もちつき', how: '返し手が引っこんで輪が重なったら、上から下へ振りおろす。手がある間に打つと「いたっ！」', btn: '画面のタップでも打てます' };
+Mochi.info = { name: L('もちつき', 'Mochi Pounding'), how: L('返し手が引っこんで輪が重なったら、上から下へ振りおろす。手がある間に打つと「いたっ！」', 'When the hand pulls back and the rings meet, swing down. Hit while the hand is still there and... ouch!'), btn: L('画面のタップでも打てます', 'You can also tap the screen to pound') };
 
 // ---- たこあげ: 動かして小判を集める ----
 class Kite extends Game {
@@ -153,7 +153,7 @@ class Kite extends Game {
     const n = e < 6 ? 0 : e < 24 ? 1 : 2; for (let i = 0; i < n; i++) this.add('cloud', rnd(-6, 6), rnd(4.2, 8.8), z - rnd(3, 14));
   }
   tap(i) {
-    const t = now(); if (!this.s0 || this.spin[i] > 0 || t < this.cool[i]) return; this.cool[i] = t + 4; const me = this.k[i].p; this.pop('突風！', me, CSSCOL[i]); Snd.swish(.5); this.world.burst(me, [0xffffff, 0xdff0ff], 22, 9, .12);
+    const t = now(); if (!this.s0 || this.spin[i] > 0 || t < this.cool[i]) return; this.cool[i] = t + 4; const me = this.k[i].p; this.pop(L('突風！', 'Gust!'), me, CSSCOL[i]); Snd.swish(.5); this.world.burst(me, [0xffffff, 0xdff0ff], 22, 9, .12);
     this.k.forEach((o, j) => { if (j === i) return; const d = o.p.clone().sub(me), l = d.length(); if (l < 4) this.kv[j].addScaledVector(d.normalize(), 16 * (1 - l / 5)); });
   }
   update(dt, t) {
@@ -174,17 +174,17 @@ class Kite extends Game {
       const p = o.m.position, was = p.z; p.z += spd * dt; if (o.kind !== 'cloud') o.m.rotation.y += dt * 3;
       if (was < .3 && p.z >= -.5) for (const i of [0, 1, 2, 3].sort((a, b) => Math.hypot(p.x - this.k[a].p.x, p.y - this.k[a].p.y) - Math.hypot(p.x - this.k[b].p.x, p.y - this.k[b].p.y))) { // 近い人から順に判定
         if (this.spin[i] > 0) continue; const d = Math.hypot(p.x - this.k[i].p.x, p.y - this.k[i].p.y);
-        if (o.kind === 'cloud') { if (d < 1.35) { this.spin[i] = .9; this.sc[i] = Math.max(0, this.sc[i] - 3); this.pop('ビリビリ！-3', this.k[i].p, '#4a4560'); this.dar[i].feel('ouch', 1); if (this.human[i]) { Snd.bad(); this.world.shake = .35; } } }
-        else if (d < (o.kind === 'bag' ? 1.45 : 1.3)) { const v = o.kind === 'bag' ? 5 : 1; this.sc[i] += v; if (this.human[i]) v > 1 ? Snd.good() : Snd.coin(); if (v > 1) this.pop('お年玉 +5', this.k[i].p, CSSCOL[i]); this.world.burst(p, [0xffe14a, 0xf5bd22], v > 1 ? 18 : 5, 4, .1); this.g.remove(o.m); return false; }
+        if (o.kind === 'cloud') { if (d < 1.35) { this.spin[i] = .9; this.sc[i] = Math.max(0, this.sc[i] - 3); this.pop(L('ビリビリ！-3', 'Zap! -3'), this.k[i].p, '#4a4560'); this.dar[i].feel('ouch', 1); if (this.human[i]) { Snd.bad(); this.world.shake = .35; } } }
+        else if (d < (o.kind === 'bag' ? 1.45 : 1.3)) { const v = o.kind === 'bag' ? 5 : 1; this.sc[i] += v; if (this.human[i]) v > 1 ? Snd.good() : Snd.coin(); if (v > 1) this.pop(L('お年玉 +5', 'Lucky money +5'), this.k[i].p, CSSCOL[i]); this.world.burst(p, [0xffe14a, 0xf5bd22], v > 1 ? 18 : 5, 4, .1); this.g.remove(o.m); return false; }
       }
       if (p.z > 13) { this.g.remove(o.m); return false; } return true;
     });
   }
   plate(i) { return String(this.sc[i]); }
-  left() { return this.s0 ? 'あと' + Math.max(0, Math.ceil(this.L - (now() - this.s0))) + '秒' : ''; }
+  left() { return this.s0 ? L('あと', '') + Math.max(0, Math.ceil(this.L - (now() - this.s0))) + L('秒', ' s left') : ''; }
   ranking() { return this.rankBy(i => this.sc[i]); }
-  detail(i) { return this.sc[i] + '枚'; }
+  detail(i) { return this.sc[i] + L('枚', this.sc[i] === 1 ? ' coin' : ' coins'); }
 }
-Kite.info = { name: 'たこあげ', how: 'スマホを上下左右に動かすと、たこが同じように動きます。小判は1点、お年玉は5点。雷雲に当たると3点マイナス。', btn: '画面のタップで突風。近くのたこを吹き飛ばせます' };
+Kite.info = { name: L('たこあげ', 'Kite Flying'), how: L('スマホを上下左右に動かすと、たこが同じように動きます。小判は1点、お年玉は5点。雷雲に当たると3点マイナス。', 'Your kite follows your phone up, down, left and right. Coins are worth 1 point, lucky money envelopes 5. Storm clouds cost you 3.'), btn: L('画面のタップで突風。近くのたこを吹き飛ばせます', 'Tap the screen for a gust that blows nearby kites away') };
 
 const GAMES = { hane: Hane, mochi: Mochi, kite: Kite };

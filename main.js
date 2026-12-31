@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id);
   let world;
   try { world = new World($('stage')); }
-  catch (e) { $('err').textContent = 'このブラウザでは3D表示(WebGL)が使えません。ChromeかEdgeの最新版で、ハードウェア アクセラレーションを有効にして開いてください。'; $('bCam').disabled = $('bMouse').disabled = true; throw e; }
+  catch (e) { $('err').textContent = L('このブラウザでは3D表示(WebGL)が使えません。ChromeかEdgeの最新版で、ハードウェア アクセラレーションを有効にして開いてください。', 'This browser cannot show 3D graphics (WebGL). Open the game in the latest Chrome or Edge with hardware acceleration turned on.'); $('bCam').disabled = $('bMouse').disabled = true; throw e; }
   const pads = [0, 1, 2, 3].map(i => new Pad(i));
   const eye = new Eye(pads);
   const dar = [0, 1, 2, 3].map(i => { const d = new Daruma(i); world.scene.add(d.g); return d; });
@@ -30,16 +30,16 @@
 
   // ---- 参加画面 ----
   const meta = document.querySelector('meta[name=pad-url]');
-  const padUrl = i => (meta ? meta.content : new URL('controller.html', location.href).href.split('#')[0]) + '#p' + (i + 1);
-  function qr(txt) { const q = qrcode(0, 'M'); q.addData(txt); q.make(); const n = q.getModuleCount(); let d = ''; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + 2} ${r + 2}h1v1h-1z`; return `<svg viewBox="0 0 ${n + 4} ${n + 4}" shape-rendering="crispEdges" role="img" aria-label="参加用QRコード"><path fill="#fff" d="M0 0h${n + 4}v${n + 4}H0z"/><path d="${d}"/></svg>`; }
+  const padUrl = i => { const u = new URL(meta ? meta.content : 'controller.html', location.href); u.searchParams.set('lang', LANG); u.hash = 'p' + (i + 1); return u.href; };
+  function qr(txt) { const q = qrcode(0, 'M'); q.addData(txt); q.make(); const n = q.getModuleCount(); let d = ''; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + 2} ${r + 2}h1v1h-1z`; return `<svg viewBox="0 0 ${n + 4} ${n + 4}" shape-rendering="crispEdges" role="img" aria-label="${L('参加用QRコード', 'QR code to join')}"><path fill="#fff" d="M0 0h${n + 4}v${n + 4}H0z"/><path d="${d}"/></svg>`; }
   $('slots').innerHTML = joined.map((_, i) => `<div class="slot p${i}" id="slot${i}" style="--c:${CSSCOL[i]}">${qr(padUrl(i))}<div><b>${i + 1}P</b><span></span></div></div>`).join('');
   $('phCards').innerHTML = joined.map((_, i) => { const c = VisionCodes[i]; let d = ''; for (let r = 0; r < 6; r++) for (let k = 0; k < 6; k++) if (r % 5 === 0 || k % 5 === 0 || c >> (15 - ((r - 1) * 4 + k - 1)) & 1) d += `M${(k + .6).toFixed(1)} ${(r + .6).toFixed(1)}h1.01v1.01h-1.01z`; return `<div class="ph" style="--c:${['#e61e1e', '#145af0', '#14be46', '#ffcd00'][i]}"><svg viewBox="0 0 7.2 7.2" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h7.2v7.2H0z"/><path d="${d}"/></svg></div>`; }).join('');
   function lobbyTick() {
     let n = 0, key = '';
     pads.forEach((p, i) => { if (!joined[i] && p.on && p.n > 6) { joined[i] = true; Snd.good(); dar[i].jump(7); } n += joined[i]; key += joined[i] ? (p.on ? 2 : 1) : 0; });
     if (key === lastKey) return; lastKey = key;
-    pads.forEach((p, i) => { const s = $('slot' + i); s.classList.toggle('in', joined[i]); s.querySelector('span').textContent = !joined[i] ? 'QRを読んで光る画面をカメラへ' : p.on ? 'みつけた！' : 'カメラに映してね'; });
-    $('bReady').disabled = !n; $('bReady').textContent = n ? n + '人で始める' : 'スマホを待っています';
+    pads.forEach((p, i) => { const s = $('slot' + i); s.classList.toggle('in', joined[i]); s.querySelector('span').textContent = !joined[i] ? L('QRを読んで光る画面をカメラへ', 'Scan, then show the glowing screen to the camera') : p.on ? L('みつけた！', 'Found you!') : L('カメラに映してね', 'Show it to the camera'); });
+    $('bReady').disabled = !n; $('bReady').textContent = n ? L(n + '人で始める', 'Start with ' + n + (n > 1 ? ' players' : ' player')) : L('スマホを待っています', 'Waiting for phones');
   }
   function toLobby() { lastKey = ''; joined.fill(false); pads.forEach(p => { p.n = 0; }); show('lobby'); lineup(); }
   function toMenu() { flow++; $('count').textContent = ''; playing = false; tour = false; queue = []; Snd.tempo = 1; show('menu'); lineup(); }
@@ -50,27 +50,27 @@
   async function nextGame() {
     const key = queue.shift(), G = GAMES[key], id = ++flow; curKey = key; if (game) game.dispose(); clearPodium();
     game = new G({ world, dar, pads, human: joined.slice(), pop }); playing = false;
-    $('plates').innerHTML = joined.map((h, i) => `<div class="plate" id="pl${i}" style="--c:${CSSCOL[i]}"><b>${h ? i + 1 + 'P' : 'CPU'}</b><b class="v"></b><i>スマホをカメラに見せて</i></div>`).join('') + '<button id="quit">やめる</button>'; $('quit').onclick = toMenu;
+    $('plates').innerHTML = joined.map((h, i) => `<div class="plate" id="pl${i}" style="--c:${CSSCOL[i]}"><b>${h ? i + 1 + 'P' : 'CPU'}</b><b class="v"></b><i>${L('スマホをカメラに見せて', 'Show your phone to the camera')}</i></div>`).join('') + `<button id="quit">${L('やめる', 'Quit')}</button>`; $('quit').onclick = toMenu;
     $('iName').textContent = G.info.name; $('iHow').textContent = G.info.how; $('iBtn').textContent = G.info.btn; show('intro');
     await wait(5); if (id !== flow) return; show('play');
     for (const n of ['3', '2', '1']) { $('count').textContent = n; Snd.taiko(.8); await wait(.8); if (id !== flow) { $('count').textContent = ''; return; } }
     pads.forEach(p => { if (!p.fixed && p.S) p.recenter(); });
-    $('count').textContent = 'はじめ！'; Snd.taiko(1); Snd.tempo = 1.12; playing = true; game.begin(now()); await wait(.8); $('count').textContent = '';
+    $('count').textContent = L('はじめ！', 'Go!'); Snd.taiko(1); Snd.tempo = 1.12; playing = true; game.begin(now()); await wait(.8); $('count').textContent = '';
   }
   let curKey = '', podium = null;
   function clearPodium() { if (podium) { world.scene.remove(podium); junk(podium); podium = null; } }
   async function finish() {
     playing = false; const id = ++flow, rank = game.ranking(), det = [0, 1, 2, 3].map(i => game.detail(i)); const human = game.human;
-    $('count').textContent = 'そこまで！'; Snd.taiko(1); await wait(1.5); $('count').textContent = ''; if (id !== flow) return;
+    $('count').textContent = L('そこまで！', 'Time!'); Snd.taiko(1); await wait(1.5); $('count').textContent = ''; if (id !== flow) return;
     const pt = rank.map(r => 5 - r); if (tour) pt.forEach((p, i) => { total[i] += p; });
     const last = !queue.length, fin = tour && last, score = fin ? total : pt, place = score.map(v => 1 + score.filter(w => w > v).length);
     game.dispose(); game = null; Snd.tempo = 1; podium = new T3.Group(); world.scene.add(podium);
     dar.forEach((d, i) => { d.reset(); d.hold(null); d.hand.position.set(1.3, 1.1, .6); d.label(human[i] ? i + 1 + 'P' : 'CPU'); const h = [0, 1.9, 1.25, .7, .25][place[i]], x = -4.8 + i * 3.2; const b = mesh(new T3.BoxGeometry(2.7, h, 2.4), mat(place[i] === 1 ? 0xf2b51d : 0xfffaf0, .7), x, world.floor + h / 2, 0); podium.add(b); d.g.position.set(x, world.floor + h, 0); d.feel(place[i] === 1 ? 'joy' : 'ok', 99); });
     world.view([0, 3.4, 13.5], [0, 1.6, 0]); Snd.win();
     const win = [0, 1, 2, 3].filter(i => place[i] === 1).map(i => human[i] ? i + 1 + 'P' : 'CPU');
-    const who = [...new Set(win)].join('・'); $('rTitle').textContent = fin ? '総合優勝は' + who + '！' : win.length > 1 ? who + 'が同点！' : win[0] + 'の勝ち！';
-    $('ranks').innerHTML = place.map((p, i) => `<div style="--c:${CSSCOL[i]}"><b>${p}位</b>${human[i] ? i + 1 + 'P' : 'CPU'} ${fin ? '合計' + total[i] + '点' : det[i] + (tour ? '（合計' + total[i] + '点）' : '')}</div>`).join('');
-    $('bNext').textContent = tour && !last ? 'つぎの種目へ' : 'もう一回'; resTour = tour; resPlace = place; show('result');
+    const who = [...new Set(win)].join(L('・', ' & ')); $('rTitle').textContent = fin ? L('総合優勝は' + who + '！', 'Overall winner: ' + who + '!') : win.length > 1 ? L(who + 'が同点！', 'Tie: ' + who + '!') : L(win[0] + 'の勝ち！', win[0] + ' wins!');
+    $('ranks').innerHTML = place.map((p, i) => `<div style="--c:${CSSCOL[i]}"><b>${L(p + '位', ['', '1st', '2nd', '3rd', '4th'][p])}</b>${human[i] ? i + 1 + 'P' : 'CPU'} ${fin ? L('合計' + total[i] + '点', 'Total ' + total[i] + ' pts') : det[i] + (tour ? L('（合計' + total[i] + '点）', ' (total ' + total[i] + ' pts)') : '')}</div>`).join('');
+    $('bNext').textContent = tour && !last ? L('つぎの種目へ', 'Next game') : L('もう一回', 'Play again'); resTour = tour; resPlace = place; show('result');
   }
   let resTour = false, resPlace = null;
   const HINT = $('hint').textContent;
@@ -80,12 +80,12 @@
     Snd.start(); $('err').textContent = ''; $('bCam').disabled = true;
     try { if (!eye.live) await eye.start($('video')); mouse = false; pads[0].fixed = false; pads[0].S = 0; $('hint').textContent = HINT; toLobby(); }
     catch (e) {
-      const m = { NotAllowedError: 'カメラを使う許可がありません。アドレスバーのカメラのマークから許可して、もう一度押してください。Claudeのアプリ内ではカメラが使えないことがあるので、そのときはChromeで開いてください。', NotFoundError: 'カメラが見つかりません。Webカメラをつないで、もう一度押してください。', NotReadableError: 'ほかのアプリがカメラを使っています。閉じてから、もう一度押してください。', NoApi: 'このページではカメラが使えません。https:// か localhost で開いてください。' };
-      $('err').textContent = m[e.name] || 'カメラを開始できませんでした（' + e.name + '）。';
+      const m = { NotAllowedError: L('カメラを使う許可がありません。アドレスバーのカメラのマークから許可して、もう一度押してください。Claudeのアプリ内ではカメラが使えないことがあるので、そのときはChromeで開いてください。', 'The camera is not allowed. Allow it from the camera icon in the address bar, then press the button again. If that does not help, open the game in Chrome.'), NotFoundError: L('カメラが見つかりません。Webカメラをつないで、もう一度押してください。', 'No camera found. Connect a webcam, then press the button again.'), NotReadableError: L('ほかのアプリがカメラを使っています。閉じてから、もう一度押してください。', 'Another app is using the camera. Close it, then press the button again.'), NoApi: L('このページではカメラが使えません。https:// か localhost で開いてください。', 'The camera cannot be used on this page. Open it from https:// or localhost.') };
+      $('err').textContent = m[e.name] || L('カメラを開始できませんでした（' + e.name + '）。', 'Could not start the camera (' + e.name + ').');
     }
     $('bCam').disabled = false;
   };
-  $('bMouse').onclick = () => { Snd.start(); mouse = true; pads[0].S = 0; joined.fill(false); joined[0] = true; pads[0].fixed = true; $('hint').textContent = 'マウスが1Pのスマホの代わりです。クリックで選べます'; toMenu(); };
+  $('bMouse').onclick = () => { Snd.start(); mouse = true; pads[0].S = 0; joined.fill(false); joined[0] = true; pads[0].fixed = true; $('hint').textContent = L('マウスが1Pのスマホの代わりです。クリックで選べます', 'Your mouse stands in for the 1P phone. Click to choose'); toMenu(); };
   $('bReady').onclick = toMenu;
   $('bLobby').onclick = () => { if (mouse) { mouse = false; joined.fill(false); show('title'); lineup(); } else toLobby(); };
   $('bPhoto').onclick = () => show('photo'); $('bPhotoX').onclick = () => { lastKey = ''; show('lobby'); };
@@ -96,7 +96,7 @@
   addEventListener('keydown', e => { if (e.key === 'Escape' && (scr === 'play' || scr === 'intro' || scr === 'result')) toMenu(); });
 
   // カメラが外れたり、ほかのアプリに取られたりしたとき
-  eye.onLost = () => { toMenu(); eye.view.remove(); show('title'); lineup(); $('err').textContent = 'カメラとの接続が切れました。つなぎ直して、もう一度「カメラをつけて始める」を押してください。'; };
+  eye.onLost = () => { toMenu(); eye.view.remove(); show('title'); lineup(); $('err').textContent = L('カメラとの接続が切れました。つなぎ直して、もう一度「カメラをつけて始める」を押してください。', 'The camera was disconnected. Reconnect it, then press "Start with camera" again.'); };
   // タブを切りかえている間は、時計と音を止める
   document.addEventListener('visibilitychange', () => { const p = performance.now() / 1000; if (document.hidden) { if (!hidAt) hidAt = p; } else if (hidAt) { away += p - hidAt; hidAt = 0; } Snd.hush(document.hidden); });
 

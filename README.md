@@ -1,4 +1,6 @@
-# ふりふりダルマ
+# ふりふりダルマ (Furifuri Daruma)
+
+*A Japanese New Year sports party game for 1-4 players. Swing your phone, and your PC's webcam tracks its screen. The game is playable in Japanese and English.*
 
 スマホを振って遊ぶ、1〜4人用のお正月スポーツゲームです。PCのカメラがスマホの画面を画像認識して、位置・傾き・振り・ボタンを読み取ります。スマホにアプリは要りません。
 
@@ -24,6 +26,10 @@
 | たこあげ | 動かして小判を集める。タップで突風 |
 
 Escキーでメニューにもどります。カメラがないときは「マウスでためす」で動きを確認できます。
+
+## 日本語と英語の切りかえ
+
+ブラウザの言語が日本語なら日本語、それ以外なら英語で開きます。タイトル画面の右上のボタンで切りかえられ、スマホの画面もQRコードを通じて同じ言語になります。`?lang=ja` や `?lang=en` をURLに付けて指定することもできます。
 
 ## うまく認識しないとき
 
@@ -53,6 +59,7 @@ python3 -m http.server 8000
 | `world.js` | 3Dの会場とだるま |
 | `games.js` | 3種目のルール |
 | `main.js` | 画面の流れ |
+| `lang.js` | 日本語と英語の切りかえ |
 | `three.min.js` | [three.js](https://threejs.org/) r128（MIT License） |
 | `qrcode.js` | [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)（MIT License） |
 

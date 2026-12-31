@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>ふりふりダルマ コントローラー</title>
+<title data-en="Furifuri Daruma Controller">ふりふりダルマ コントローラー</title>
 <meta name="claude:search" content="「ふりふりダルマ お正月スポーツ」のスマホ用コントローラー。1P〜4Pを選ぶと、画面いっぱいに色つきのマーカーが光り、PCのカメラがそれを見つけて動きを読み取る。画面のタップがボタンになる。白黒の四角い模様と赤・青・緑・黄の画面。">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@700&display=swap">
@@ -13,6 +13,7 @@ html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;backgrou
 #pick{height:100%;display:grid;grid-template-rows:auto 1fr auto;gap:14px;padding:calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom))}
 h1{font:400 28px/1.15 "Dela Gothic One",sans-serif;margin:0}
 p{margin:4px 0 0}
+#bLang{float:right;min-height:44px;margin-left:12px;padding:0 14px;border:0;border-radius:22px;background:#2a1a14;color:#fff;font:inherit;font-size:14px}
 #btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;min-height:0}
 #btns button{border:0;border-radius:26px;color:#fff;font:400 44px/1 "Dela Gothic One",sans-serif;background:var(--c);min-height:80px}
 #btns button:active{transform:scale(.97)}
@@ -30,16 +31,17 @@ p{margin:4px 0 0}
 </head>
 <body>
 <main id="pick">
-  <header><h1>何番で遊ぶ？</h1><p>ほかの人とちがう番号を選んでね。</p></header>
+  <header><button id="bLang"></button><h1 data-en="Which player are you?">何番で遊ぶ？</h1><p data-en="Pick a different number from everyone else.">ほかの人とちがう番号を選んでね。</p></header>
   <div id="btns"></div>
-  <p id="pc">これはスマホで開く画面です。ゲームは<a id="game" href="./">こちら</a>をPCで開きます。</p>
-  <p>画面の明るさは最大に。選んだあとは、光っている画面をPCのカメラに向けて持ちます。</p>
+  <p id="pc" data-en="This page is for your phone. Open <a id=&quot;game&quot; href=&quot;./&quot;>the game</a> on your PC.">これはスマホで開く画面です。ゲームは<a id="game" href="./">こちら</a>をPCで開きます。</p>
+  <p data-en="Turn brightness all the way up. After you pick, hold the glowing screen facing the PC&#39;s camera.">画面の明るさは最大に。選んだあとは、光っている画面をPCのカメラに向けて持ちます。</p>
 </main>
 <div id="pad">
-  <svg id="mark" viewBox="0 0 7.2 7.2" shape-rendering="crispEdges" role="img" aria-label="カメラ用マーカー"></svg>
-  <div id="who"></div><button id="back">番号をかえる</button>
-  <div id="tap">画面をタップするとボタンになるよ</div>
+  <svg id="mark" viewBox="0 0 7.2 7.2" shape-rendering="crispEdges" role="img" aria-label="カメラ用マーカー" data-en-label="Camera marker"></svg>
+  <div id="who"></div><button id="back" data-en="Change number">番号をかえる</button>
+  <div id="tap" data-en="Tap the screen to use it as a button">画面をタップするとボタンになるよ</div>
 </div>
+<script src="lang.js"></script>
 <script>
 {
   // vision.js の CODES と同じ並び。0〜3が通常、4〜7がボタンを押したとき
@@ -93,7 +95,7 @@ p{margin:4px 0 0}
   document.addEventListener('visibilitychange', () => { if (!document.hidden && me >= 0) awake(); });
 
   if (!matchMedia('(pointer:coarse)').matches) $('pc').className = 'on';
-  const g = document.querySelector('meta[name=game-url]'); if (g) $('game').href = g.content;
+  const g = document.querySelector('meta[name=game-url]'); if (g) $('game').href = g.content; { const u = new URL($('game').href, location.href); u.searchParams.set('lang', LANG); $('game').href = u.href; }
   const byHash = () => { const m = /^#p([1-4])$/.exec(location.hash); if (m) choose(m[1] - 1, false); };
   addEventListener('hashchange', byHash); byHash();
 }
